@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Regedit Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #09090b;
+            --border-color: #27272a;
+            --accent: #06b6d4;
+            --accent-hover: #0891b2;
+            --text-main: #e4e4e7;
+            --text-muted: #a1a1aa;
+        }
+        * { -webkit-tap-highlight-color: transparent; outline: none; box-sizing: border-box; }
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior-y: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .gpu-accel { transform: translateZ(0); will-change: transform, opacity; }
+        .font-mono-custom { font-family: 'JetBrains Mono', monospace; }
+        
+        .glass-panel {
+            background: linear-gradient(145deg, rgba(24,24,27,0.8) 0%, rgba(9,9,11,0.9) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        ::-webkit-scrollbar { width: 3px; height: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+
+        .slider-container { position: relative; width: 100%; display: flex; flex-direction: column; justify-content: center; padding: 4px 0; }
+        input[type=range] { 
+            -webkit-appearance: none; 
+            width: 100%; 
+            background: transparent; 
+            margin: 0;
+            height: 24px;
+            touch-action: pan-y; 
+            z-index: 10;
+            position: relative;
+        }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: #27272a; border-radius: 2px; }
+        input[type=range]::-webkit-slider-thumb { height: 18px; width: 18px; border-radius: 50%; background: var(--accent); -webkit-appearance: none; margin-top: -7px; box-shadow: 0 0 10px rgba(6,182,212,0.8); cursor: grab; }
+        input[type=range]::-webkit-slider-thumb:active { transform: scale(1.1); cursor: grabbing; }
+        
+        .marker-track { position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); display: flex; justify-content: space-between; pointer-events: none; z-index: 0; }
+        .step-dot { width: 6px; height: 6px; background: #3f3f46; border-radius: 50%; transition: 0.3s; }
+        .step-dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+        .label-track { display: flex; justify-content: space-between; margin-top: -2px; padding: 0 2px; }
+        .step-label { font-size: 0.55rem; color: #71717a; font-family: 'JetBrains Mono', monospace; font-weight: 600; text-align: center; width: 22px; }
+
+        .cyber-toggle input:checked + div { background-color: rgba(6, 182, 212, 0.2); border-color: var(--accent); }
+        .cyber-toggle input:checked + div > div { background-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+        
+        .nav-pill { color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.3s; white-space: nowrap; border-bottom: 2px solid transparent; }
+        .nav-pill.active { background-color: rgba(6, 182, 212, 0.1); color: var(--accent); border: 1px solid rgba(6, 182, 212, 0.3); border-bottom: 2px solid var(--accent); }
+        
+        .btn-glitch { background: linear-gradient(90deg, var(--accent) 0%, var(--accent-hover) 100%); color: #000; font-weight: 800; text-transform: uppercase; transition: 0.2s; box-shadow: 0 0 15px rgba(6,182,212,0.4); }
+        .btn-glitch:active { transform: scale(0.97); box-shadow: 0 0 5px rgba(6,182,212,0.4); }
+        .btn-xmode { background: linear-gradient(45deg, #06b6d4, #3b82f6); color: #fff; text-transform: uppercase; font-weight: 800; transition: all 0.3s; box-shadow: 0 0 20px rgba(6,182,212,0.4); }
+        .btn-xmode:active { transform: scale(0.96); }
+        .xmode-active { animation: glowPulse 2s infinite; border: 1px solid #fff; }
+        
+        .dyn-pad { padding: 0.875rem; }
+        .dyn-gap { gap: 0.65rem; }
+        .dyn-txt-title { font-size: 0.8rem; }
+        .dyn-txt-sub { font-size: 0.65rem; }
+        .dyn-icon { font-size: 1.1rem; }
+        .dyn-nav { padding: 6px 12px; font-size: 0.65rem; border-radius: 8px; }
+        .cyber-toggle div { width: 40px; height: 20px; }
+        .cyber-toggle div > div { width: 14px; height: 14px; transform: translate(2px, 2px); }
+        .cyber-toggle input:checked + div > div { transform: translate(22px, 2px); }
+
+        @media (max-width: 400px), (max-height: 600px) {
+            .dyn-pad { padding: 0.5rem; }
+            .dyn-gap { gap: 0.4rem; }
+            .dyn-txt-title { font-size: 0.7rem; }
+            .dyn-txt-sub { font-size: 0.55rem; }
+            .dyn-icon { font-size: 0.9rem; }
+            .dyn-nav { padding: 5px 10px; font-size: 0.55rem; border-radius: 6px; }
+            .glass-panel { border-radius: 8px; }
+            .step-label { font-size: 0.45rem; }
+            .cyber-toggle div { width: 34px; height: 18px; }
+            .cyber-toggle div > div { width: 12px; height: 12px; transform: translate(2px, 2px); }
+            .cyber-toggle input:checked + div > div { transform: translate(18px, 2px); }
+            input[type=range]::-webkit-slider-thumb { height: 16px; width: 16px; margin-top: -6px; }
+        }
+
+        .panel-transition { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); transform-origin: top right; }
+        .panel-hidden { opacity: 0; transform: scale(0.8) translate(50px, -50px); pointer-events: none; }
+        .floating-widget { box-shadow: 0 0 20px rgba(6, 182, 212, 0.3); border-color: rgba(6, 182, 212, 0.5); }
+        .floating-widget:active { transform: scale(0.9); }
+        
+        @keyframes glowPulse { 0% { box-shadow: 0 0 10px #06b6d4; } 50% { box-shadow: 0 0 30px #3b82f6; } 100% { box-shadow: 0 0 10px #06b6d4; } }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden relative">
+
+    <div id="cyber-loader" class="fixed inset-0 z-[9999] hidden flex-col items-center justify-center bg-black/90 backdrop-blur-sm transition-opacity duration-300 opacity-0 m-0 p-0">
+        <div class="relative w-16 h-16 flex items-center justify-center mb-4">
+            <div class="absolute inset-0 border-t-4 border-cyan-500 rounded-full animate-spin"></div>
+            <div class="absolute inset-2 border-b-4 border-rose-500 rounded-full animate-[spin_1.5s_linear_infinite_reverse]"></div>
+            <i class="fas fa-bolt text-white animate-pulse text-xl"></i>
+        </div>
+        <span class="text-cyan-400 font-mono-custom text-[10px] md:text-xs font-bold tracking-widest uppercase animate-pulse text-center" id="loader-text">INJECTING PAYLOAD...</span>
+    </div>
+
+    <div id="floating-btn" onclick="togglePanel()" class="fixed top-2 right-2 z-50 glass-panel p-2 rounded-full cursor-pointer transition-all duration-300 hidden flex items-center justify-center w-10 h-10 shadow-[0_0_20px_rgba(6,182,212,0.4)]">
+        <i class="fas fa-layer-group text-cyan-400 text-lg animate-pulse"></i>
+    </div>
+
+    <div id="main-panel" class="h-full w-full flex flex-col panel-transition p-1.5 gpu-accel">
+        <header class="glass-panel mb-1.5 dyn-pad flex items-center justify-between z-20 shrink-0 border-b border-b-cyan-500">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 md:w-10 md:h-10 bg-black border border-zinc-700 rounded flex items-center justify-center relative overflow-hidden shrink-0">
+                    <div class="absolute inset-0 bg-cyan-500 opacity-20 blur-md"></div>
+                    <img id="anime-avatar" src="" class="w-full h-full object-cover z-10" onerror="this.src='https://i.pinimg.com/736x/5b/c2/f7/5bc2f7f90b297b83f0af101cd67ed707.jpg'">
+                </div>
+                <div class="flex flex-col min-w-0">
+                    <h1 class="dyn-txt-title font-extrabold text-white leading-tight tracking-widest uppercase truncate">Regedit<span class="text-cyan-400">_VIP</span></h1>
+                    <span class="text-[7px] md:text-[8px] text-zinc-400 font-mono-custom flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span> SYSTEM ONLINE
+                    </span>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="toggleFloating()" class="bg-black/60 border border-cyan-500/50 text-cyan-400 p-1.5 md:p-2 dyn-txt-sub font-bold uppercase rounded shadow-[0_0_10px_rgba(6,182,212,0.2)]">
+                    <i class="fas fa-crosshairs"></i>
+                </button>
+                <button onclick="restoreDefaults()" class="bg-black/60 border border-rose-500/30 text-rose-400 p-1.5 md:p-2 dyn-txt-sub font-bold uppercase rounded shadow-[0_0_10px_rgba(244,63,94,0.1)]">
+                    <i class="fas fa-power-off"></i>
+                </button>
+                <button onclick="togglePanel()" class="bg-black/60 border border-cyan-500/30 text-cyan-400 p-1.5 md:p-2 dyn-txt-sub font-bold uppercase rounded">
+                    <i class="fas fa-compress-alt"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-3 gap-1 md:gap-2 shrink-0 mb-1.5">
+            <div class="glass-panel p-2 flex flex-col items-center justify-center relative overflow-hidden group">
+                <div class="absolute -top-2 -right-2 w-8 h-8 bg-cyan-500 rounded-full opacity-10 blur-xl"></div>
+                <span id="hw-cpu" class="font-mono-custom dyn-txt-title text-white font-bold tracking-wider">0%</span>
+                <span class="text-[6px] md:text-[7px] text-zinc-500 font-bold mt-0.5 uppercase tracking-widest">CPU</span>
+            </div>
+            <div class="glass-panel p-2 flex flex-col items-center justify-center relative overflow-hidden group">
+                <div class="absolute -top-2 -right-2 w-8 h-8 bg-emerald-500 rounded-full opacity-10 blur-xl"></div>
+                <span id="hw-ram" class="font-mono-custom dyn-txt-title text-white font-bold tracking-wider">0%</span>
+                <span class="text-[6px] md:text-[7px] text-zinc-500 font-bold mt-0.5 uppercase tracking-widest">RAM</span>
+            </div>
+            <div class="glass-panel p-2 flex flex-col items-center justify-center relative overflow-hidden group">
+                <div class="absolute -top-2 -right-2 w-8 h-8 bg-rose-500 rounded-full opacity-10 blur-xl"></div>
+                <span id="hw-temp" class="font-mono-custom dyn-txt-title text-white font-bold tracking-wider">0°C</span>
+                <span class="text-[6px] md:text-[7px] text-zinc-500 font-bold mt-0.5 uppercase tracking-widest">TEMP</span>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pb-8 flex flex-col gap-1.5 md:gap-2 relative min-h-0 gpu-accel scrollable">
+            
+            <div class="glass-panel dyn-pad flex flex-col dyn-gap shrink-0 relative">
+                <button id="btn-xmode" onclick="toggleXMode()" class="btn-xmode w-full py-2.5 md:py-3 text-white font-bold dyn-txt-title tracking-widest uppercase flex justify-center items-center gap-1.5 rounded-lg">
+                    <i class="fas fa-rocket dyn-icon"></i> X-MODE (OVERCLOCK)
+                </button>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="executeAction('ram')" class="bg-black/50 border border-zinc-700 p-2 flex items-center justify-center gap-1.5 rounded-lg">
+                        <i class="fas fa-trash-can dyn-icon text-cyan-400"></i>
+                        <div class="text-left"><span class="block dyn-txt-sub font-bold text-zinc-200">DEEP FLUSH</span></div>
+                    </button>
+                    <button onclick="executeAction('network')" class="bg-black/50 border border-zinc-700 p-2 flex items-center justify-center gap-1.5 rounded-lg">
+                        <i class="fas fa-wifi dyn-icon text-cyan-400"></i>
+                        <div class="text-left"><span class="block dyn-txt-sub font-bold text-zinc-200">PING BOOST</span></div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-panel dyn-pad flex flex-col dyn-gap shrink-0 relative">
+                <div class="flex items-center gap-1.5 mb-1">
+                    <i class="fas fa-sliders text-cyan-400 dyn-icon"></i>
+                    <h2 class="dyn-txt-title text-white font-bold tracking-widest uppercase">Hardware Tuning</h2>
+                </div>
+
+                <div class="flex flex-col">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="dyn-txt-sub font-bold text-zinc-400 uppercase tracking-wide">Target Refresh Rate</span>
+                        <span class="font-mono-custom dyn-txt-sub font-bold text-cyan-400" id="val-fps">60Hz</span>
+                    </div>
+                    <div class="slider-container">
+                        <div class="marker-track" id="track-fps"></div>
+                        <input type="range" id="slider-fps" min="0" max="5" step="1" value="0" oninput="updateFpsDisplay(this.value)" onchange="applyFpsSlider(this.value)">
+                        <div class="label-track">
+                            <span class="step-label">60</span><span class="step-label">90</span><span class="step-label">120</span>
+                            <span class="step-label">144</span><span class="step-label">165</span><span class="step-label">240</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col mt-1">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="dyn-txt-sub font-bold text-zinc-400 uppercase tracking-wide">Screen Density (DPI)</span>
+                        <span class="font-mono-custom dyn-txt-sub font-bold text-cyan-400" id="val-dpi">411</span>
+                    </div>
+                    <div class="slider-container">
+                        <div class="marker-track" id="track-dpi"></div>
+                        <input type="range" id="slider-dpi" min="0" max="7" step="1" value="2" oninput="updateDpiDisplay(this.value)" onchange="applyDpiSlider(this.value)">
+                        <div class="label-track">
+                            <span class="step-label">360</span><span class="step-label">392</span><span class="step-label">411</span><span class="step-label">440</span>
+                            <span class="step-label">480</span><span class="step-label">520</span><span class="step-label">560</span><span class="step-label">600</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col mt-1">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="dyn-txt-sub font-bold text-zinc-400 uppercase tracking-wide">Pointer Speed</span>
+                        <span class="font-mono-custom dyn-txt-sub font-bold text-cyan-400" id="val-pointer">4</span>
+                    </div>
+                    <div class="slider-container">
+                        <div class="marker-track" id="track-pointer"></div>
+                        <input type="range" id="slider-pointer" min="1" max="7" step="1" value="4" oninput="updateDisplay('val-pointer', this.value, 'pointer')" onchange="applySlider('pointer', this.value)">
+                        <div class="label-track">
+                            <span class="step-label">1</span><span class="step-label">2</span><span class="step-label">3</span><span class="step-label">4</span>
+                            <span class="step-label">5</span><span class="step-label">6</span><span class="step-label">7</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col mt-1">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="dyn-txt-sub font-bold text-zinc-400 uppercase tracking-wide">Touch Slop (Radius)</span>
+                        <span class="font-mono-custom dyn-txt-sub font-bold text-cyan-400" id="val-slop">8</span>
+                    </div>
+                    <div class="slider-container">
+                        <div class="marker-track" id="track-slop"></div>
+                        <input type="range" id="slider-slop" min="0" max="4" step="1" value="2" oninput="updateDisplay('val-slop', this.value, 'slop')" onchange="applySlider('slop', this.value)">
+                        <div class="label-track">
+                            <span class="step-label">0</span><span class="step-label">4</span><span class="step-label">8</span>
+                            <span class="step-label">12</span><span class="step-label">16</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btn-master" onclick="injectAllSliders()" class="btn-glitch w-full mt-2 py-2 md:py-2.5 dyn-txt-title tracking-widest flex justify-center items-center gap-1.5 rounded-lg">
+                    <i class="fas fa-bolt"></i> FORCE CALIBRATION
+                </button>
+            </div>
+
+            <div class="flex overflow-x-auto gap-1 shrink-0 py-1 no-scrollbar border-b border-zinc-800 gpu-accel" id="nav-pills">
+                <button onclick="switchTab('vip', this)" class="dyn-nav nav-pill active text-rose-400"><i class="fas fa-skull"></i> VIP</button>
+                <button onclick="switchTab('aim', this)" class="dyn-nav nav-pill">Touch</button>
+                <button onclick="switchTab('gfx', this)" class="dyn-nav nav-pill">GFX</button>
+                <button onclick="switchTab('perf', this)" class="dyn-nav nav-pill">System</button>
+                <button onclick="switchTab('clean', this)" class="dyn-nav nav-pill">Clean</button>
+            </div>
+
+            <div id="tweaks-container" class="flex flex-col gap-1.5 pb-4 gpu-accel"></div>
+        </div>
+
+        <div class="absolute bottom-0 left-0 w-full bg-black/95 border-t border-zinc-800 py-1.5 flex items-center justify-center z-40 pointer-events-none">
+            <span class="text-[7px] md:text-[9px] font-mono-custom text-cyan-500 font-bold tracking-widest uppercase drop-shadow-[0_0_5px_rgba(6,182,212,0.8)]">Engine By Agung Developer &copy; 2026</span>
+        </div>
+    </div>
+    <script src="engine.js"></script>
+</body>
+</html>
